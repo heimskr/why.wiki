@@ -2,10 +2,10 @@
 * `wasm` parser written with nearley.
 * Basic `wasmc` support: pseudoinstructions expanded, labels replaced with their offsets, instructions compiled.
 
-## Phase 1b (in progress)
+## Phase 1b (complete)
 * Basic `wvm` support: executes given bytecode.
 
-## Phase 2
+## Phase 2 (in progress)
 * Linking support added to `wasmc`, enabling libraries to be used. This means one `wasm` program will be able to reference a file containing bytecode accompanied by necessary metadata (e.g., all the labels in the library and their offsets).
 
 ## Phase 3
