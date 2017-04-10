@@ -10,3 +10,15 @@ A program includes a library by including that library's path in its `#includes`
 	"memory.wlib"
 	
 	...
+
+## Libraries
+A library has two parts: compiled, unlinked code and metadata. The metadata is a map of labels and the address each label points to. The compiled, unlinked code is produced by `wasmc` using the `--library` option.
+
+### Approach 1 (more robust)
+A library produced under the first approach differs from normal code in that no absolute addresses are used in the instructions; instead, offsets are used, with appropriate linker flags set. For example, a Store Immediate instruction to write a register's value to the third value in the `#data` section will have `010` as the linker flag and `0x2` for the immediate value, representing the address `0x2` positions after the start of the `#data` section.
+
+### Approach 2 (less complex)
+An alternative approach is to ignore the flags and use absolute addresses. During compilation of main program under this approach, library code is de-linked, its address references being replaced with offsets in a similar manner to Approach 1. (The difference here is that the offsets are deduced after the libraries are compiled, instead of during library compilation.) One potential pitfall is that the offset calculation may occur when undesired or fail to occur when it *is* desired. This issue would be less likely to occur under Approach 1 because under Approach 1, the offset calculator has access to the library's full initial parse tree, instead of just to the compiled code, so it knows which immediate values are numeric values and which are label references.
+
+## Compiling
+To produce the final output, a program will be merged with its libraries. This involves discarding all the `#meta` and `#handlers` sections of the libraries; only the metadata of the main program matters, and each program can have only one set of handlers (if multiple sets of handlers were allowed, there would be no way for the VM to know which to use). All the `#data` sections are concatenated into one large section used in the final program. The same can't be done with the `#code` sections yet; the code in all the libraries can be concatenated, but they can't be merged with the main program's code quite yet because the main code is only partway through its compilation. As soon as the number of statements in the main program's code is finalized (i.e., between expansion and delabeling), all the libraries' label positions will have to be readjusted to compensate for the label drift caused by the concatenation. This isn't possible before we know exactly how many statements are in the main code, because all the library code exists later in memory.
