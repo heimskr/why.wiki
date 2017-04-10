@@ -10,6 +10,7 @@ A program includes a library by including that library's path in its `#includes`
 	"memory.wlib"
 	
 	...
+In the future, there may be a standard library, which may be included with entries like `<math>` instead of `"math.wlib"`.
 
 ## Libraries
 A library has two parts: compiled, unlinked code and metadata. The metadata is a map of labels and the address each label points to. The compiled, unlinked code is produced by `wasmc` using the `--library` option.
