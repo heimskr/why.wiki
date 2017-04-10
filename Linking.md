@@ -24,5 +24,18 @@ An alternative approach is to ignore the flags and use absolute addresses. Durin
 ### Approach 3 (hybrid)
 The third possible approach is a hybrid of the other two, with the insights available under Approach 1 and the post-compilation offset calculation of Approach 2. Library compilation is similar under Approach 3 and Approach 1 in that the flag bits are used to store useful information, with the difference that absolute addresses are used instead of offsets. However, as we use Approach 2's post-compilation offset calculation and its strategy of comparing addresses to the start addresses of the program sections to detect the type of offset, we don't need to store that information in the flag bits. Instead, we prevent some of the potential issues with Approach 2 by using the flags to tell the linker about the immediate values. For example, a flag value of `000` could signify "don't touch this address," whereas a flag value of `001` could signify "recalculate this instruction's immediate value because it's a label reference."
 
+#### Steps
+* Libraries are compiled by `wasmc` with the `-l` option, enabling flag setting.
+* To link a program with libraries, the libraries are loaded, their `#meta` and `#handlers` sections are discarded and the rest is concatenated into two arrays. 
+* Expand pseudoinstructions in the main code, finalizing the starting addresses of all the final output's sections.
+* In each statement of each library, check I/J-type instructions for a flag.
+* If no flag is set, do nothing to that instruction.
+* Otherwise, check which section the immediate value would normally be in.
+* If the immediate value originally pointed to the library's data section, add to it the starting address of the library's data section in the final output.
+* If the immediate value originally pointed to the library's code section, add to it the starting address of the library's code section in the final output.
+* Read each library's label metadata and adjust the values in the same manner as the previous two steps.
+* Expand labels in the main code.
+* Finally, compile all the instructions.
+
 ## Compiling
 To produce the final output, a program will be merged with its libraries. This involves discarding all the `#meta` and `#handlers` sections of the libraries; only the metadata of the main program matters, and each program can have only one set of handlers (if multiple sets of handlers were allowed, there would be no way for the VM to know which to use). All the `#data` sections are concatenated into one large section used in the final program. The same can't be done with the `#code` sections yet; the code in all the libraries can be concatenated, but they can't be merged with the main program's code quite yet because the main code is only partway through its compilation. As soon as the number of statements in the main program's code is finalized (i.e., between expansion and delabeling), all the libraries' label positions will have to be readjusted to compensate for the label drift caused by the concatenation. This isn't possible before we know exactly how many statements are in the main code, because all the library code exists later in memory.
